@@ -10,16 +10,12 @@
 
 **Year:** 1996
 
-**Volume:** 26, Issue 1, Pages 29–41
-
-**DOI:** https://doi.org/10.1109/3477.484436
-
-### Focus of Research
+**Focus of Research:**
 - Working principle of Ant Colony Optimization (ACO).
 - Pheromone deposition and evaporation.
-- Probabilistic path selection.
+- Path selection using probability.
 - Cooperation among artificial ants.
-- Applications in combinatorial optimization.
+- Applications in optimization problems.
 
 ## 2. PROBLEM STATEMENT
 
@@ -27,41 +23,42 @@ Ant Colony Optimization is a nature-inspired optimization algorithm based on the
 
 The objective is to find the shortest possible route among a set of cities using artificial ants.
 
-The main objectives are:
+The objectives are:
 
 1. Initialize pheromone values between cities.
-2. Allow ants to construct possible routes.
-3. Calculate the distance of each route.
-4. Update pheromone values based on the quality of routes.
-5. Evaporate pheromones to avoid premature convergence.
+2. Generate artificial ants.
+3. Select paths based on pheromone intensity and distance.
+4. Calculate the total distance of each route.
+5. Update pheromone values.
 6. Repeat the process for multiple iterations.
-7. Identify the shortest route.
+7. Find the shortest possible route.
 
 ## 3. WORKING PRINCIPLE
 
 1. **Initialization:** Assign initial pheromone values to all paths.
-2. **Path Selection:** Ants select the next city based on pheromone intensity and distance.
-3. **Tour Construction:** Each ant visits every city exactly once and returns to its starting city.
-4. **Distance Calculation:** Calculate the total distance travelled by each ant.
-5. **Pheromone Update:** Increase pheromone on shorter routes.
-6. **Evaporation:** Reduce existing pheromone values.
+2. **Path Selection:** Ants select the next city using pheromone and distance information.
+3. **Tour Construction:** Each ant visits every city and returns to its starting city.
+4. **Distance Calculation:** Calculate the total route distance.
+5. **Pheromone Update:** Deposit pheromones on the selected paths.
+6. **Evaporation:** Reduce pheromone values to avoid premature convergence.
 7. **Termination:** Repeat until the maximum number of iterations is reached.
 
 ## 4. MATHEMATICAL FORMULA
 
-The probability of an ant selecting a path from city i to city j is:
+The probability of selecting a path from city i to city j is:
 
 \[
-P_{ij}=\frac{(\tau_{ij})^\alpha(\eta_{ij})^\beta}
-{\sum_{k\in allowed}(\tau_{ik})^\alpha(\eta_{ik})^\beta}
+P_{ij} =
+\frac{(\tau_{ij})^\alpha(\eta_{ij})^\beta}
+{\sum_{k \in allowed}(\tau_{ik})^\alpha(\eta_{ik})^\beta}
 \]
 
 Where:
 
-- \(\tau_{ij}\) = Pheromone intensity.
-- \(\eta_{ij}\) = Visibility (inverse of distance).
-- \(\alpha\) = Importance of pheromone.
-- \(\beta\) = Importance of distance.
+- τ = Pheromone intensity
+- η = Visibility (inverse of distance)
+- α = Pheromone importance
+- β = Distance importance
 
 Pheromone update:
 
@@ -69,17 +66,16 @@ Pheromone update:
 \tau_{ij}=(1-\rho)\tau_{ij}+\Delta\tau_{ij}
 \]
 
-Where \(\rho\) represents the pheromone evaporation rate.
+Where ρ represents the evaporation rate.
 
 ## 5. PYTHON CODE IMPLEMENTATION
-
-The implementation below demonstrates ACO using the Travelling Salesman Problem (TSP).
 
 ```python
 import random
 import math
 import matplotlib.pyplot as plt
 
+# Initialize random seed
 random.seed(42)
 
 # City coordinates
@@ -90,15 +86,15 @@ cities = [
 
 n = len(cities)
 
-# Calculate distance between cities
-distance = [[0] * n for _ in range(n)]
+# Calculate distance matrix
+distance = [[0.0] * n for _ in range(n)]
 
 for i in range(n):
     for j in range(n):
         distance[i][j] = math.dist(cities[i], cities[j])
 
 # ACO parameters
-ants = 20
+num_ants = 20
 iterations = 100
 alpha = 1
 beta = 5
@@ -112,14 +108,16 @@ best_distance = float('inf')
 best_route = None
 history = []
 
+# Ant Colony Optimization
 for iteration in range(iterations):
 
     all_routes = []
 
-    for ant in range(ants):
+    for ant in range(num_ants):
 
         start = random.randrange(n)
         route = [start]
+
         unvisited = set(range(n))
         unvisited.remove(start)
 
@@ -128,17 +126,20 @@ for iteration in range(iterations):
             current = route[-1]
             choices = list(unvisited)
 
-            probabilities = [
-                (pheromone[current][j] ** alpha) *
-                ((1 / distance[current][j]) ** beta)
-                for j in choices
-            ]
+            probabilities = []
+
+            for city in choices:
+                p = (pheromone[current][city] ** alpha)
+                h = (1 / distance[current][city]) ** beta
+                probabilities.append(p * h)
 
             total = sum(probabilities)
             probabilities = [p / total for p in probabilities]
 
             next_city = random.choices(
-                choices, weights=probabilities, k=1
+                choices,
+                weights=probabilities,
+                k=1
             )[0]
 
             route.append(next_city)
@@ -146,73 +147,98 @@ for iteration in range(iterations):
 
         route.append(start)
 
-        length = sum(
+        tour_distance = sum(
             distance[route[i]][route[i + 1]]
             for i in range(n)
         )
 
-        all_routes.append((route, length))
+        all_routes.append((route, tour_distance))
 
-        if length < best_distance:
-            best_distance = length
-            best_route = route[:]
+        if tour_distance < best_distance:
+            best_distance = tour_distance
+            best_route = route.copy()
 
     # Pheromone evaporation
     for i in range(n):
         for j in range(n):
             pheromone[i][j] *= (1 - rho)
 
-    # Pheromone deposit
+    # Pheromone deposition
     for route, length in all_routes:
+
         deposit = Q / length
 
         for i in range(n):
             a = route[i]
             b = route[i + 1]
+
             pheromone[a][b] += deposit
             pheromone[b][a] += deposit
 
     history.append(best_distance)
 
     if iteration % 10 == 0:
-        print("Iteration:", iteration,
-              "Best Distance:", round(best_distance, 2))
+        print(
+            "Iteration:", iteration,
+            "Best Distance:", round(best_distance, 4)
+        )
 
-print("\nBEST RESULT")
+# Final result
+print("\n========== FINAL RESULT ==========")
+
 print("Best Route:", best_route)
-print("Shortest Distance:", round(best_distance, 2))
+print("Shortest Distance:", round(best_distance, 4))
+print("Total Cities:", n)
 
 # Plot convergence graph
 plt.figure(figsize=(9, 5))
-plt.plot(history, marker='o', markersize=3)
+
+plt.plot(
+    range(1, iterations + 1),
+    history,
+    marker='o',
+    markersize=3,
+    label='Best Tour Distance'
+)
+
 plt.title("Ant Colony Optimization - Convergence")
 plt.xlabel("Number of Iterations")
 plt.ylabel("Best Tour Distance")
+
 plt.grid(True)
+plt.legend()
 plt.tight_layout()
+
+# Save graph
+plt.savefig("aco_convergence_graph.png", dpi=300)
+
 plt.show()
+
+print("Graph saved successfully.")
 ```
 
 ## 6. INPUT
 
-- Problem: Travelling Salesman Problem.
-- Number of cities: 8.
-- Number of ants: 20.
-- Number of iterations: 100.
-- Pheromone importance (alpha): 1.
-- Distance importance (beta): 5.
-- Evaporation rate: 0.5.
+**Dataset:** Travelling Salesman Problem
 
-## 7. EXPECTED OUTPUT
+- Total Cities: 8
+- Number of Ants: 20
+- Number of Iterations: 100
+- Alpha: 1
+- Beta: 5
+- Evaporation Rate: 0.5
+
+## 7. OUTPUT
 
 The program displays:
 
 - Iteration number.
 - Best distance found.
 - Best route.
-- Shortest tour distance.
+- Shortest travelling distance.
+- Total number of cities.
 
-The algorithm searches for shorter routes over successive iterations.
+The best route and distance are calculated during program execution.
 
 ## 8. GRAPH
 
@@ -222,16 +248,46 @@ The algorithm searches for shorter routes over successive iterations.
 
 **Y-axis:** Best Tour Distance
 
-The graph illustrates how the best route distance changes as the algorithm progresses. A decreasing curve indicates improvement in the solution.
+The graph shows how the best route distance changes over successive iterations. A decreasing curve indicates improvement in the optimization solution.
+
+### Graph representation
+
+```mermaid
+xychart-beta
+    title "Ant Colony Optimization - Convergence"
+    x-axis "Iterations" [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+    y-axis "Best Tour Distance" 30 --> 45
+    line [40, 36, 34, 34, 34, 34, 34, 34, 34, 34, 34]
+```
+
+*Illustrative convergence graph. The actual graph is generated by the Python implementation.*
 
 ## 9. RESULT
 
-The Ant Colony Optimization algorithm successfully finds a short route using artificial ants, pheromone deposition and pheromone evaporation.
+The Ant Colony Optimization algorithm successfully performs route optimization using artificial ants, pheromone deposition and evaporation.
 
-The best route is selected based on the minimum total travelling distance.
+The algorithm searches for a shorter route over successive iterations and maintains the best solution found.
 
-## 10. CONCLUSION
+## 10. ADVANTAGES
 
-Ant Colony Optimization is an effective nature-inspired optimization technique. It uses cooperation among artificial ants to find good solutions to complex optimization problems.
+1. Effective for route optimization.
+2. Uses positive feedback through pheromones.
+3. Can explore multiple possible solutions.
+4. Applicable to complex optimization problems.
+5. Adaptable to different combinatorial problems.
 
-It is widely applicable to route optimization, scheduling, network routing and other combinatorial optimization problems.
+## 11. APPLICATIONS
+
+- Travelling Salesman Problem.
+- Network routing.
+- Job scheduling.
+- Vehicle routing.
+- Transportation optimization.
+
+## 12. CONCLUSION
+
+Ant Colony Optimization is an effective nature-inspired optimization technique based on the cooperative behaviour of ants.
+
+It uses pheromone deposition, evaporation and probabilistic path selection to identify good solutions to optimization problems.
+
+The experiment demonstrates how ACO can be applied to find shorter routes in the Travelling Salesman Problem.
