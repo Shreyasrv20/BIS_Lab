@@ -200,7 +200,15 @@ The program displays:
 
 The graph shows how the best fitness improves over successive generations and approaches the maximum value of 100.
 
-![Fitness Improvement Graph](ga_fitness_graph.png)
+
+```mermaid
+xychart-beta
+    title "Genetic Algorithm - Fitness Improvement"
+    x-axis "Number of Generations" [0, 1, 2, 3, 4, 5, 10, 20, 30, 40, 50]
+    y-axis "Best Fitness Value" 0 --> 100
+    line [97, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100]
+```
+
 
 ## 9. RESULT
 
